@@ -7,7 +7,7 @@
 [![Install Indian Optimization](https://img.shields.io/badge/Install_Indian_Optimization-one_click-2ea44f?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://raw.githubusercontent.com/Virojet/Indian-Optimization/main/Indian-Optimization.user.js)
 
 [![Version 1.0.2](https://img.shields.io/badge/version-1.0.2-0E7697?style=flat-square)](#changelog)&nbsp;[![MIT license](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
-[![Automatic updates](https://img.shields.io/badge/updates-automatic-f79520?style=flat-square)](#updating)&nbsp;[![Estimated installs](assets/installs.svg)](#privacy)
+[![Automatic updates](https://img.shields.io/badge/updates-automatic-f79520?style=flat-square)](#updating)&nbsp;[![Estimated GitHub installs](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fget%2Fvirojet-indian-optimization%2Finstalls&query=%24.value&label=GitHub%20installs&color=2ea44f&cacheSeconds=300)](#privacy)&nbsp;[![Greasy Fork installs](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.greasyfork.org%2Fen%2Fscripts%2F613204-indian-optimization.json&query=%24.total_installs&label=Greasy%20Fork%20installs&color=8b0000&cacheSeconds=300)](https://greasyfork.org/en/scripts/613204-indian-optimization)
 
 [**Install**](#install) &nbsp;·&nbsp; [**Setup**](#quick-setup) &nbsp;·&nbsp; [**Features**](#features) &nbsp;·&nbsp; [**Help**](#troubleshooting)
 
@@ -94,9 +94,9 @@ Install one edition at a time. Your userscript manager checks the site you insta
 
 **Settings** stay in your browser under `ssIndianOptimization` for each game site. If that key is missing, the mod can read older `ssShowchakra` preferences. Applying changes leaves the old copy intact.
 
-**The Greasy Fork edition skips the GitHub install counter.** It has the same controls and rendering optimizations.
+**The two badges count different events.** The GitHub estimate counts eligible first runs in the browser. [Greasy Fork](https://greasyfork.org/en/scripts/613204-indian-optimization) reports its own installs. Its edition has the same controls and rendering optimizations and sends no requests to the GitHub counter. These numbers can overlap, so we show them separately.
 
-**The install badge is an estimate.** It starts at **200** and refreshes about every six hours from the [public total](https://abacus.jasoncameron.dev/get/virojet-indian-optimization/installs). Viewing this README adds nothing. The mod skips browsers with existing settings from before the counter. Older installs that never saved settings, cleared site data and separate mirrors can count again.
+**The GitHub estimate starts at 200.** The badges read the [GitHub counter](https://abacus.jasoncameron.dev/get/virojet-indian-optimization/installs) and [Greasy Fork total](https://api.greasyfork.org/en/scripts/613204-indian-optimization.json) directly through Shields.io. Caching can delay changes for several minutes. Viewing this README adds nothing. The mod skips browsers with existing settings from before the counter. Older installs that never saved settings, cleared site data and separate mirrors can count again.
 
 On a new install, the GitHub edition waits eight seconds before sending a single counting request to [Abacus](https://abacus.jasoncameron.dev/). It omits cookies and the referrer and includes no player ID, settings or game statistics. The service receives ordinary connection information such as your IP address. A successful response sets `ssIndianOptimization-install-counted` to `1` on that site. Failed requests can retry on a later load. With storage blocked, the mod skips the request.
 

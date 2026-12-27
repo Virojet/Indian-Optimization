@@ -39,7 +39,9 @@ On NVIDIA Direct3D 11 the game page skips the redundant colour clear only after 
 
 ## Install badge
 
-The [public counter](https://abacus.jasoncameron.dev/get/virojet-indian-optimization/installs) already includes the starting 200. The [scheduled workflow](.github/workflows/installs.yml) runs `python .github/scripts/installs.py` every six hours and commits only a changed [badge](assets/installs.svg). It reads the total without incrementing it. Missing, invalid or lower readings leave the last badge intact. No Abacus management key is needed.
+The two README badges use Shields.io Dynamic JSON with a five-minute cache request. The GitHub badge reads `$.value` from the public Abacus **get** endpoint. The Greasy Fork badge reads `$.total_installs` for [script 613204](https://greasyfork.org/en/scripts/613204-indian-optimization). Never point a badge at the increment endpoint. No script update or repository commit is necessary when either value changes.
+
+The [public counter](https://abacus.jasoncameron.dev/get/virojet-indian-optimization/installs) already includes the starting 200. The [scheduled workflow](.github/workflows/installs.yml) runs `python .github/scripts/installs.py` every six hours and commits only a changed [snapshot](assets/installs.svg) for offline use. It reads the total without incrementing it. Missing, invalid or lower readings leave the last badge intact. No Abacus management key is needed.
 
 The GitHub installer skips upgrades with existing preferences. For a new profile, `pending` distinguishes a first run from an upgrade even if the player saves settings before the request succeeds. A successful response replaces it with `1`. The timer stops with the mod. Where available, Web Locks serialize the check across tabs on the same origin.
 
