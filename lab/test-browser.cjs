@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const {chromium}=require(process.env.SCO_PLAYWRIGHT || 'playwright');
 const {runUpload,getHook}=require('./test-transfer.cjs');
-const file=path.resolve(__dirname,'../candidate.user.js');
+const file=process.argv[2]?path.resolve(process.argv[2]):path.resolve(__dirname,'../candidate.user.js');
 const body=fs.readFileSync(file,'utf8');
 const markup='<!doctype html><meta charset="utf-8"><body><div id="corner-buttons"><button class="ss_button btn_blue"><i class="fas fa-cog"></i></button></div><section id="settings"><div id="settings_misc" class="settings-columns">'+
  '<div class="f_col settings-misc-first"></div><div class="f_col"><select id="pickLanguage"></select></div></div>'+
@@ -118,6 +118,7 @@ async function suite(){
   });
   await checkRenderer(scenario);
   await checkFrameLimit(scenario);
+  await checkUncapStartup(scenario);
   await checkClient(scenario);
   assert.deepEqual(errors,[]);
   console.log('PASS',passed,'browser checks, zero page exceptions');
@@ -136,7 +137,7 @@ async function checkPanel(scenario) {
   const visible=()=>p.locator(id('panel')+'[open]').count();
   const initial=await saved();
   check(initial.scale===75&&initial.menuFps===65&&!initial.hud&&!('bad' in initial)&&await ev(()=>!localStorage.ssIndianOptimization),'Preview settings imported without writing storage');
-  check(await ev(()=>ssModMenuQueue[0].name==='Indian Optimization'&&ssModMenuQueue[0].version==='1.0.1'&&
+  check(await ev(()=>ssModMenuQueue[0].name==='Indian Optimization'&&ssModMenuQueue[0].version==='1.0.2'&&
    document.querySelectorAll('#corner-buttons > button[aria-haspopup=dialog] svg path').length===1),'One accessible FPS graphic in the original toolbar');
   await p.focus(id('fps'));await p.keyboard.press('Enter');
   check(await visible()&&await ev(()=>keys.length===0),'Keyboard shortcut button contains Enter without opening game chat');
@@ -291,6 +292,64 @@ async function checkFrameLimit(scenario) {
    return limits.every(([key])=>key==='halfRate')&&JSON.stringify(limits.slice(4).map(a=>a[1]))==='[false,true,false,true]'&&
     localStorage.capFramerate==='true'&&!ssIndianOptimization.status().capSuspended;
   }),'Switching off or stopping during play restores the game cap without storage changes');
+ });
+}
+// Simulate startup edits before the worker has subscribed, a late renderer link,
+// and a replacement renderer. No online game or real mouse capture is used.
+async function checkUncapStartup(scenario) {
+ await scenario(()=>{
+   localStorage.capFramerate='true';
+   localStorage.ssIndianOptimization=JSON.stringify({uncapFps:false,targetFps:120,controlledUncap:true});
+ },async ev=>{
+   const first=await ev(async()=>{
+    const api=ssIndianOptimization;
+    window.limits=[];
+    window.setLocked=v=>{
+      Object.defineProperty(document,'pointerLockElement',{configurable:true,value:v?document.body:null});
+      document.dispatchEvent(new Event("pointerlockchange"));
+    };
+    window.FixtureClient=class {
+     updateHud(){} pollPad(){} onEngine(){} el(){} isLocked(){return true}
+    };
+    window.makeLink=id=>({canvas:{id:"rustCanvas"},send:([name,v])=>limits.push([id,name,v])});
+    window.firstWorker=new Worker('/rust/worker.js',{type:'module'});
+    const early=api.inspect();
+    window.firstClient=new FixtureClient();
+    firstClient.onEngineFn=()=>{};
+    api.set({uncapFps:true,controlledUncap:false,targetFps:0});
+    firstClient.link=makeLink(1);
+    setLocked(true);
+    const r=await early;
+    return [r?.settings.uncap,r?.settings.locked,r?.pipeline.enabled,api.status().capSuspended,limits.slice()];
+   });
+   check(first.slice(0,4).every(Boolean)&&JSON.stringify(first[4])==='[[1,"halfRate",false]]','Plain Uncap survives edits and late client link while the worker starts');
+   check(await ev(async()=>{
+    const api=ssIndianOptimization;
+    api.set({targetFps:240});const a=await api.inspect();
+    api.set({targetFps:0,controlledUncap:true});const b=await api.inspect();
+    api.set({controlledUncap:false});const c=await api.inspect();
+    return a.settings.target===240&&!a.pipeline.enabled&&b.settings.ctl&&!b.pipeline.enabled&&c.pipeline.enabled&&limits.length===1;
+   }),'Switching between target, controlled and plain Uncap preserves the native cap override');
+   check(await ev(async()=>{
+    const api=ssIndianOptimization;
+    window.nextWorker=new Worker('/rust/worker.js',{type:'module'});
+    const wait=api.inspect();
+    const old=firstClient.updateHud;
+    window.nextClient=new FixtureClient();
+    nextClient.link=makeLink(2);
+    nextClient.onEngineFn=()=>{};
+    const s=await wait;
+    const ok=api.status().capSuspended&&s?.pipeline.enabled&&old===nextClient.updateHud&&!Object.hasOwn(Object.prototype,'onEngineFn');
+    setLocked(false);setLocked(false);
+    return ok&&JSON.stringify(limits)==='[[1,"halfRate",false],[1,"halfRate",true],[2,"halfRate",false],[2,"halfRate",true]]';
+   }),'A new renderer releases the prior override and uses its own link without double wrapping');
+   check(await ev(async()=>{
+    firstWorker.terminate();
+    ssIndianOptimization.stop();ssIndianOptimization.start();setLocked(true);const s=await ssIndianOptimization.inspect();
+    ssIndianOptimization.stop();nextWorker.terminate();
+    return s.pipeline.enabled&&JSON.stringify(limits.slice(4))==='[[2,"halfRate",false],[2,"halfRate",true]]'&&
+     localStorage.capFramerate==='true'&&!Object.hasOwn(Object.prototype,'onEngineFn');
+   }),'Restarting on the same renderer reuses the current link and releases it on stop');
  });
 }
 async function checkClient(scenario){

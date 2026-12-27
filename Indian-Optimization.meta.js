@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Indian Optimization
 // @namespace    https://github.com/Virojet/Indian-Optimization
-// @version      1.0.1
+// @version      1.0.2
 // @description  Open the FPS button in Shell Shockers for uncapped rendering, 3D presets, frame pacing and resource controls.
 // @author       Showchakra
 // @license      MIT

@@ -27,7 +27,7 @@
             "Smooth edges at the game’s level, request two samples or turn it off.");
         toggleRow(graphics,"noShadows","Disable Player Shadows","Skip player shadows while keeping the map’s shading.");
         toggleRow(graphics,"fastMap","Faster Map Drawing","Skip unseen geometry, combine draws and reduce shader work.");
-        toggleRow(graphics,"fastClear","Faster Clearing","Reduce extra clears on supported NVIDIA Direct3D 11 workers.");
+        toggleRow(graphics,"fastClear","Faster Clearing","Reduce extra clears on supported NVIDIA Direct3D 11 renderers.");
         toggleRow(graphics,"highPerfGpu","High-Performance GPU","Prefer the faster GPU on dual-GPU systems. Uses more power.");
 
         const fx = group("effects","Effects","M10 5L12.4 11.6L19 14L12.4 16.4L10 23L7.6 16.4L1 14L7.6 11.6ZM19 2V8M16 5H22");

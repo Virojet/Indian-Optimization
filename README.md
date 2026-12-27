@@ -6,7 +6,7 @@
 
 [![Install Indian Optimization](https://img.shields.io/badge/Install_Indian_Optimization-one_click-2ea44f?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://raw.githubusercontent.com/Virojet/Indian-Optimization/main/Indian-Optimization.user.js)
 
-[![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-0E7697?style=flat-square)](#changelog)&nbsp;[![MIT license](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
+[![Version 1.0.2](https://img.shields.io/badge/version-1.0.2-0E7697?style=flat-square)](#changelog)&nbsp;[![MIT license](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
 [![Automatic updates](https://img.shields.io/badge/updates-automatic-f79520?style=flat-square)](#updating)&nbsp;[![Estimated installs](assets/installs.svg)](#privacy)
 
 [**Install**](#install) &nbsp;·&nbsp; [**Setup**](#quick-setup) &nbsp;·&nbsp; [**Features**](#features) &nbsp;·&nbsp; [**Help**](#troubleshooting)
@@ -79,7 +79,7 @@ Presets change only these three settings. Mix them yourself for a **Custom** set
 
 | Problem | What to check |
 | --- | --- |
-| FPS still looks capped | Test during play, clear **Target FPS** and check the game’s **Cap Framerate** option. A blocked renderer worker or a game update can prevent the override. |
+| FPS still looks capped | Test during play, clear **Target FPS** and check the game’s **Cap Framerate** option. A game update can prevent the override if the renderer fails to connect. |
 | Map surfaces flicker | Switch off **Faster Map Drawing** and reload to restore the original drawing path. |
 | Settings disappeared | Press **Apply** and use the same browser profile and game site. A mirror has its own storage. Blocked storage keeps changes for the current page only. |
 | I want to remove the mod | Disable it in your userscript manager and reload to remove startup changes. |
@@ -88,11 +88,13 @@ Presets change only these three settings. Mix them yourself for a **Custom** set
 
 ### Updating
 
-Your userscript manager checks GitHub for new versions when automatic updates are enabled. To update now, run its **Check for userscript updates** command and reload the game. Your saved settings carry over.
+Install one edition at a time. Your userscript manager checks the site you installed from, GitHub or Greasy Fork, when automatic updates are enabled. To update now, run its **Check for userscript updates** command and reload the game. Your saved settings carry over.
 
 ## Privacy
 
 **Settings** stay in your browser under `ssIndianOptimization` for each game site. If that key is missing, the mod can read older `ssShowchakra` preferences. Applying changes leaves the old copy intact.
+
+**The Greasy Fork edition skips the GitHub install counter.** It has the same controls and rendering optimizations.
 
 **The install badge is an estimate.** It starts at **200** and refreshes about every six hours from the [public total](https://abacus.jasoncameron.dev/get/virojet-indian-optimization/installs). Viewing this README adds nothing. The mod skips browsers with existing settings from before the counter. Older installs that never saved settings, cleared site data and separate mirrors can count again.
 
@@ -100,6 +102,7 @@ On a new install, the GitHub edition waits eight seconds before sending a single
 
 ## Changelog
 
+- **1.0.2** · The game can now use Better HUD 7.7’s map and upload optimizations even when it has to render on the page. Uncap FPS also picks up settings when the renderer connects late or is replaced. The FPS button, graphics settings and saved profiles stay the same.
 - **1.0.1** · Added the install badge, first-run counting and this setup guide. Rendering and performance defaults are unchanged.
 - **1.0.0** · Introduced the standalone FPS button, 24 settings and four 3D presets for Shell Shockers 1.2.
 

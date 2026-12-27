@@ -5,7 +5,20 @@
     // The game caps its own renderer with a local halfRate message. Temporarily
     // suspend that cap during uncapped play and restore it on unlock, hide or stop.
     // Never edit a game preference or confirm a pending game settings form.
-    let frameLink = null, capSuspended = false;
+    let frameLink = null, awaitingLink = null, capSuspended = false;
+    // Resolve the game link at setup or on a later settings, focus or lock change.
+    // Neither client lookup nor storage access belongs in a render callback.
+    function matchFrameLink(client) {
+        if (!client) { awaitingLink = null; return; }
+        const link = client.link;
+        if (link?.canvas?.id !== "rustCanvas" || typeof link.send !== "function") {
+            if (!awaitingLink && typeof WeakRef === "function") awaitingLink = new WeakRef(client);
+            return;
+        }
+        awaitingLink = null;
+        if (typeof WeakRef === "function") frameLink = new WeakRef(link);
+        if (local && typeof link.local?.loopFn === "function") local.loop = link.local.loopFn;
+    }
     function syncFrameLimit(cfg) {
         const link = frameLink?.deref();
         if (!link) { capSuspended = false; return; }
@@ -22,9 +35,18 @@
     const clientHooks = [], audioHooks = [], pendingHud = new Set();
     const totals = { merged:0, avoidedWrites:0, skippedAudio:0, idlePolls:0, trims:0 };
     let states = new WeakMap(), soundNodes = new WeakMap(), watchedClasses = new WeakSet();
-    function watchClient() {
+    function watchClient(replacement = false) {
         if (!running || conflict) return;
-        if (clientProto) { if (!clientHooks.length) hookClient(); return; }
+        if (replacement) {
+            // Hand the cap back before switching links. Keep one set of hooks on
+            // the prototype if a replacement client uses the same class.
+            if (capSuspended) syncFrameLimit(OFF);
+            frameLink = awaitingLink = null;
+            capSuspended = false;
+        } else if (clientProto) {
+            if (!clientHooks.length) hookClient();
+            return;
+        }
         if (unwatch || own(Object.prototype,"onEngineFn")) return;
         const prop = "onEngineFn";
         function set(value) {
@@ -34,13 +56,10 @@
                 const p = Object.getPrototypeOf(this);
                 if (!p || !["updateHud","onEngine","el","pollPad","isLocked"].every(k => typeof p[k] === "function")) return;
                 unwatch?.();
+                if (clientProto && clientProto !== p) stopClient();
                 clientProto = p;
-                if (typeof WeakRef === "function" && this.link?.canvas?.id === "rustCanvas" &&
-                    typeof this.link.send === "function") {
-                    frameLink = new WeakRef(this.link);
-                    syncRenderer();
-                }
-                if (local && typeof this.link?.local?.loopFn === "function") local.loop = this.link.local.loopFn;
+                matchFrameLink(this);
+                if (frameLink) syncRenderer();
                 hookClient();
                 hookAudio();
             } catch (e) { warnOnce("client", "Using native HUD updates.", e); }

@@ -15,7 +15,7 @@ function runUpload({code,seed,real,n}) {
  if(real){ok(gl,'No WebGL 2');gl.bindBuffer(34962,gl.createBuffer())}
  let seedNow=seed>>>0;
  const next=()=>seedNow=(Math.imul(seedNow,1664525)+1013904223)>>>0;
- const construct=Function('glMain','cfg','curMeta','raw','inWorker','inInternalVao','WeakMap',
+ const construct=Function('glMain','cfg','curMeta','raw','gameRenderer','inInternalVao','WeakMap',
  '"use strict"; let hook=null,changed=0,seen=null,eggFrom=null,eggSize=0;'+
  'const eggBytes=new Uint8Array(131072),token={},wrap=(name,f)=>{if(name!=="bufferData"||hook)throw Error("wrapper");hook=f(raw)},'+
  'changedMap=(g,t)=>{if(g!==glMain)throw Error("context");changed++;return token},uploadedMap=(target,b,d)=>{if(b!==token)throw Error("binding");seen=d};\n'+
@@ -58,18 +58,18 @@ function runUpload({code,seed,real,n}) {
  if(real)ok(!gl.isContextLost(),'Context lost');
  if(!real){
   const buf=new Uint8Array(ram.buffer,15,167),base=[34962,buf,35048];
-  const direct=({args=base,worker=true,internal=false,instance=gl,Cache=WeakMap,config=cfg,egg=false}={})=>{
+  const direct=({args=base,renderer=true,internal=false,instance=gl,Cache=WeakMap,config=cfg,egg=false}={})=>{
    let seen=0;
    const directAPI=construct(gl,config,{egg},function(){
     ok(this===instance&&arguments.length===args.length,'Fallback binding');
     for(let i=0;i<args.length;++i)ok(Object.is(arguments[i],args[i]),'Fallback argument');
     seen++;return 0;
-   },worker,internal,Cache);
+   },renderer,internal,Cache);
    ok(directAPI.hook.apply(instance,args)===0&&seen===1,'Exactly one normal call');
    fallthrough++;return directAPI.info();
   };
   for(const pair of [['uncap',false],['locked',false],['fastMap',false],['target',120],['ctl',true],['background',true]])direct({config:{...cfg,[pair[0]]:pair[1]}});
-  direct({worker:false});direct({internal:true});direct({instance:{}});
+  direct({renderer:false});direct({internal:true});direct({instance:{}});
   direct({args:[...base,1]});direct({args:[...base,1,3]});
   const resize=new ArrayBuffer(1700000,{maxByteLength:2400000});
   const cases=[null,0,42,{},new Uint8Array(1),new Uint8ClampedArray(ram.buffer),new Uint16Array(ram.buffer),

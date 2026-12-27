@@ -1,5 +1,5 @@
 
-    const VERSION = "1.0.1";
+    const VERSION = "1.0.2";
     const STORE = "ssIndianOptimization";
     const MOD = "indian-optimization";
     const PREFIX = "ss-indian-optimization";

@@ -50,3 +50,22 @@ out = ROOT / 'Indian-Optimization.user.js'
 out.write_bytes(b)
 (ROOT / 'Indian-Optimization.meta.js').write_bytes((header + '// ==/UserScript==\n').encode('utf8'))
 print(ORDER['version'], len(b), 'bytes', hashlib.sha256(b).hexdigest(), out.name)
+
+# Greasy Fork serves its own updates. Exclude the GitHub install badge request
+# and its storage flag while leaving every rendering and control function intact.
+gf_header, removed = re.subn(r'^// @(?:updateURL|downloadURL)\s+\S+\n', '', header, flags=re.M)
+assert removed == 2
+gf_body = before.rstrip() + '\n' + after.lstrip('\n')
+notice = (' The GitHub edition\n'
+          ' * records one install for the README badge. See Privacy in the README.')
+assert gf_body.count(notice) == 1
+gf_body = gf_body.replace(notice, '')
+gf_text = gf_header + '// ==/UserScript==\n' + gf_body
+assert not re.search(r'@updateURL|@downloadURL|@antifeature|abacus\.|install-count|scheduleInstall|\bfetch\s*\(', gf_text, re.I)
+assert re.findall(writes, gf_body) == ['STORE']
+gf = gf_text.encode('utf8')
+subprocess.run(['node', '--check', '-'], input=gf, check=True)
+gf_out = ROOT / 'greasyfork' / out.name
+gf_out.parent.mkdir(exist_ok=True)
+gf_out.write_bytes(gf)
+print(ORDER['version'], len(gf), 'bytes', hashlib.sha256(gf).hexdigest(), gf_out.relative_to(ROOT))

@@ -22,7 +22,9 @@
         let resolve;
         const promise = new Promise(r => { resolve = r; });
         pending = { promise, resolve, timer: setTimeout(() => finishRequest(null), 2000) };
-        try { bridge.channel.postMessage({t:"ask"}); } catch { finishRequest(null); }
+        // A query sent before readiness could report the initial cap instead of the
+        // settings just selected. The ready handler asks after resending the settings.
+        if (bridge.ready) try { bridge.channel.postMessage({t:"ask"}); } catch { finishRequest(null); }
         return promise;
     }
     const structuredCopy = obj => obj == null ? null : JSON.parse(JSON.stringify(obj));
@@ -66,6 +68,7 @@
     function syncRenderer(force = false) {
         if (!local && !bridge) return;
         try {
+            if (running && awaitingLink) matchFrameLink(awaitingLink.deref());
             const cfg = rendererConfig();
             syncFrameLimit(cfg);
             const key = JSON.stringify(cfg);
@@ -98,6 +101,8 @@
         try {
             openChannel(b);
             const cfg = rendererConfig();
+            // Never use a previous worker's cap override to start its replacement.
+            if (gameCap()) cfg.uncap = false;
             const setup = moduleURL("(" + _ehHooks.toString() + ")(" + JSON.stringify(cfg) + ",true," +
                 JSON.stringify(b.name) + ");");
             const boot = moduleURL("import " + JSON.stringify(setup) + ";\nimport " + JSON.stringify(url) + ";");
@@ -116,7 +121,7 @@
                 if (!running) closeChannel(b);
                 else if (!b.ready) warnOnce("worker-start", "The renderer did not connect. Reload with the mod enabled.");
             }, 60000);
-            try { watchClient(); } catch { warnOnce("client","Using native HUD updates."); }
+            try { watchClient(true); } catch { warnOnce("client","Using native HUD updates."); }
             return worker;
         } catch (e) {
             closeChannel(b);
@@ -187,6 +192,9 @@
         if (local?.api.gl() === gl) return;
         if (local) local.api.set(OFF);
         const cfg = rendererConfig(), clock = {requestAnimationFrame:rawFrame, cancelAnimationFrame:rawCancel};
+        // The same link can switch to page rendering if starting the worker failed.
+        const replacement = frameLink?.deref()?.canvas !== gl.canvas;
+        if (replacement && gameCap()) cfg.uncap = false;
         const api = _ehHooks(cfg, false, null, gl, clock);
         if (!api) {
             warnOnce("local", "Renderer hooks were unavailable on this canvas.");
@@ -196,7 +204,7 @@
         local = {api, clock, loop:null, seen:new WeakSet()};
         sent = JSON.stringify(cfg);
         installPageClock();
-        watchClient();
+        watchClient(replacement);
         paintPanel();
     }
     function installCanvas() {

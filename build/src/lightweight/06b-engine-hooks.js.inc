@@ -1,4 +1,4 @@
-    // Self-contained renderer from Better HUD 7.7 Preview 5 (06b). The worker imports this
+    // Self-contained renderer from Better HUD 7.7 Test (06b). The worker imports this
     // function before loading the original game module. All changes stay on the client.
     // Local fallback installs GL methods on the game's individual context only.
     function _ehHooks(cfg, inWorker, channelName, pageContext, pageFrames) {
@@ -41,6 +41,9 @@
         try {
             const W2 = pageContext || (G.WebGL2RenderingContext && G.WebGL2RenderingContext.prototype);
             if (!W2) return null;
+            // The 1.2 page fallback renders the same map on its own WebGL 2 context.
+            // Keep the faster path private to that canvas and the game's module worker.
+            const gameRenderer = inWorker || !!(pageFrames && pageContext?.canvas?.id === "rustCanvas");
             const clean = c => {
                 c = c && typeof c === "object" ? c : {};
                 const t = +c.target, m = +c.menu, share = +c.share;
@@ -680,7 +683,7 @@ void main() {
                 if (this === glMain && p === current) progTracked = false;
                 return f0.call(this, p);
             });
-            if (inWorker) {
+            {
                 wrap("bindFramebuffer", f0 => function(target, fb) {
                     if (this === glMain) {
                         const f = fb || null;
@@ -741,6 +744,13 @@ void main() {
                         split = canBand ? 1 : 0;
                         sky = false;
                         status.clears = split ? "only what's needed" : "as the game does";
+                        if (split && !inWorker) {
+                            // The sky covers the colour buffer. Retain both native depth
+                            // clears on the page so even distant edges keep full precision.
+                            split = 0;
+                            flushClear(this);
+                            return f0.call(this, 256);
+                        }
                         if (split) {
                             const needClear = drawing !== bandFbo || depthBand <= 0 || depthBand >= DEPTH_BANDS;
                             if (needClear) {
@@ -774,49 +784,6 @@ void main() {
                     if (bits & 256) flushClear(this);
                     return f0.call(this, bits);
                 });
-            } else {
-                wrap("bindFramebuffer", f0 => function(target, fb) {
-                    if (this === glMain) {
-                        const f = fb || null;
-                        if (target === 36160) {
-                            if (cfg.fastMap && fboTracked && readFboTracked && drawFbo === f && readFbo === f) {
-                                status.glSaved++;
-                                return;
-                            }
-                            drawFbo = readFbo = f;
-                            fboTracked = readFboTracked = true;
-                        } else if (target === 36009) {
-                            if (cfg.fastMap && fboTracked && drawFbo === f) {
-                                status.glSaved++;
-                                return;
-                            }
-                            drawFbo = f;
-                            fboTracked = true;
-                        } else if (target === 36008) {
-                            if (cfg.fastMap && readFboTracked && readFbo === f) {
-                                status.glSaved++;
-                                return;
-                            }
-                            readFbo = f;
-                            readFboTracked = true;
-                        }
-                    }
-                    return f0.call(this, target, fb);
-                });
-                wrap("clear", f0 => function(bits) {
-                    drawn++;
-                    if (this === glMain && eggTarget && drawFbo === eggTarget && (bits & 256)) {
-                        if (cfg.noShadows) {
-                            eggs = 0;
-                            eggsKnown = false;
-                            return;
-                        }
-                        eggs = 0;
-                        eggsKnown = true;
-                    }
-                    if (bits & 256) flushClear(this);
-                    return f0.call(this, bits);
-                });
             }
             wrap("activeTexture", f0 => function(unit) {
                 const u = unit - 33984;
@@ -835,7 +802,7 @@ void main() {
             const bindTex0 = typeof W2.bindTexture === "function" ? W2.bindTexture : null;
             if (bindTex0) {
                 W2.bindTexture = function(target, tex) {
-                    if (inWorker && target === 34067) sky = true;
+                    if (gameRenderer && target === 34067) sky = true;
                     if (this === glMain) {
                         const t = tex || null;
                         if (target === 3553) {
@@ -1312,7 +1279,7 @@ void main() {
             function splitMap(f, first, step, idx, allowFaces) {
                 const n = idx.length / 3;
                 if (!Number.isInteger(n) || !n) return { next() { return { done: true, value: null }; } };
-                // Keep a plane only for ordinary 1.2 worker maps. The original list stays usable
+                // Keep a plane only for ordinary 1.2 game maps. The original list stays usable
                 // throughout preparation and when the camera moves beyond the cached region.
                 let planes = null;
                 if (allowFaces && n <= 400000) try { planes = new Float32Array(n * 4); } catch {}
@@ -1657,7 +1624,7 @@ void main() {
                     loc,
                     attribs,
                     idx,
-                    job: splitMap(f, first >> 2, stride >> 2, idx, inWorker && first === 0 && stride === 20 &&
+                    job: splitMap(f, first >> 2, stride >> 2, idx, gameRenderer && first === 0 && stride === 20 &&
                         attribs.length === 3 && attribs.every(a => a[1] === vb && a[5] === stride &&
                             (a === pos || a[2] === 4 && a[4] &&
                                 (a[3] === 5121 && a[6] === 12 || a[3] === 5120 && a[6] === 16))) &&
@@ -2382,7 +2349,7 @@ void main() {
             const dynamicViews = new WeakMap();
             wrap("bufferData", f0 => function(target, data, usage, srcOff, len) {
                 let full = null, start = 0, bytes = 0;
-                if (arguments.length === 3 && target === 34962 && usage === 35048 && inWorker &&
+                if (arguments.length === 3 && target === 34962 && usage === 35048 && gameRenderer &&
                     this === glMain && !inInternalVao && cfg.fastMap && cfg.locked && cfg.uncap &&
                     !cfg.ctl && !cfg.target && !cfg.background) try {
                     if (data instanceof Uint8Array && data.constructor === Uint8Array && data.byteLength > 0) {
@@ -2411,7 +2378,7 @@ void main() {
                         eggBytes.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
                         eggFrom = b;
                         eggSize = data.byteLength;
-                    } else if (b && inWorker && cfg.fastMap && srcOff === undefined &&
+                    } else if (b && gameRenderer && cfg.fastMap && srcOff === undefined &&
                         usage === 35044 && (target === 34962 || target === 34963) && data instanceof Uint8Array) {
                         uploadedMap(target, b, data);
                     }
@@ -2471,11 +2438,12 @@ void main() {
             });
 
             /* Faster Screen Clearing: clear/bindTexture hooks are merged above for single-dispatch overhead. */
-            if (inWorker) {
+            if (gameRenderer) {
                 wrap("blitFramebuffer", f0 => function(a, b, c, d, e, f, g, h, i, j) {
                     if (split) this.depthRange(0, 1);
                     covered = sky ? drawing : null;
                     split = 0;
+                    // A page canvas may be composited between callbacks. Keep all of its copies.
                     if (unseen && this === glMain && fboTracked && drawFbo === null) {
                         status.unseen++;
                         return;
@@ -2483,7 +2451,7 @@ void main() {
                     return f0.call(this, a, b, c, d, e, f, g, h, i, j);
                 });
                 wrap("invalidateFramebuffer", f0 => function(kind, attachments) {
-                    if (kind === 36008 && fastClearOn) return;
+                    if (kind === 36008 && fastClearOn && inWorker && this === glMain) return;
                     return f0.call(this, kind, attachments);
                 });
             }
@@ -2557,7 +2525,7 @@ void main() {
                                     if (ren) status.gpu = String(ren);
                                 } catch {}
                                 isNvidiaD3D11 = /nvidia.*direct3d ?11/i.test(status.gpu);
-                                fastClearOn = inWorker && cfg.fastClear && isNvidiaD3D11;
+                                fastClearOn = gameRenderer && cfg.fastClear && isNvidiaD3D11;
                             }
                             if (!asked.has(this)) {
                                 asked.set(this, [this.width, this.height]);
@@ -3156,12 +3124,12 @@ void main() {
                     const before = drawn;
                     observed = null;
                     taken = false;
-                    // Borrow only during a real, unrestricted worker draw. The game keeps ownership
+                    // Borrow only during a real, unrestricted game draw. The game keeps ownership
                     // and the usual private fence is used if the engine supplies none.
                     recording = cfg.ctl || regular();
                     // Once a refresh has its picture, the ones up to the next refresh can't be seen: that one gets its own.
                     // They stay off the canvas, because with a second picture waiting the browser leaves out refreshes.
-                    unseen = !atRefresh && depth > 2 && freshAt >= 0 && now - freshAt < period * 1.3 && regular();
+                    unseen = inWorker && !atRefresh && depth > 2 && freshAt >= 0 && now - freshAt < period * 1.3 && regular();
                     // The worker's clock moves .1 ms at a time and two pictures can fit in that. Never the same moment twice.
                     run(now > last ? now : last + .05, true);
                     recording = unseen = false;
@@ -3282,7 +3250,7 @@ void main() {
                     }
                     if (cfg.bullets || cfg.fire || cfg.puffs || hideMask) ensureEffectHooks();
                     if (was.fastMap && !cfg.fastMap && glMain) flushDraw(glMain);
-                    fastClearOn = inWorker && cfg.fastClear && isNvidiaD3D11;
+                    fastClearOn = gameRenderer && cfg.fastClear && isNvidiaD3D11;
                     if (!fastClearOn) {
                         status.clears = "as the game does";
                         depthBand = 0;

@@ -15,7 +15,9 @@ node lab/test-geometry.cjs 474637 47661
 node lab/test-transfer.cjs
 ```
 
-The builder validates the metadata, script identity, allowed storage writes, syntax, and key rendering functions. It writes identical `Indian-Optimization.user.js` and `candidate.user.js` files. The smaller `Indian-Optimization.meta.js` contains the same userscript header for update checks. The test-only alias `candidate.user.js` is ignored by Git. Run `git diff --exit-code -- Indian-Optimization.user.js Indian-Optimization.meta.js` after a build to check reproducibility in a clean checkout. Change source fragments first and rebuild. Direct edits to the generated script will be overwritten by the next build.
+The builder validates the metadata, script identity, allowed storage writes, syntax, and key rendering functions. It writes identical `Indian-Optimization.user.js` and `candidate.user.js` files. The smaller `Indian-Optimization.meta.js` contains the same userscript header for update checks. The test-only alias `candidate.user.js` is ignored by Git. Run `git diff --exit-code -- Indian-Optimization.user.js Indian-Optimization.meta.js greasyfork/Indian-Optimization.user.js` after a build to check reproducibility in a clean checkout. Change source fragments first and rebuild. Direct edits to the generated script will be overwritten by the next build.
+
+The same command also builds `greasyfork/Indian-Optimization.user.js`. Greasy Fork manages its own updates. Its edition leaves out the GitHub update links, install counter, counter flag and related comment. Both editions share the same rendering code and settings. To check the separate output, run `node lab/test-browser.cjs greasyfork/Indian-Optimization.user.js`.
 
 For optional browser tests run `node lab/test-browser.cjs` with Playwright and Chromium available locally. The environment variables `SCO_PLAYWRIGHT` and `SCO_BROWSER` can point to a local Playwright module and Chrome or Edge executable. The suite uses synthetic pages and a disposable profile, intercepts requests locally and tests the actual installer. The WebGL recovery test uses a private test canvas and skips if context loss simulation is unavailable. These files contain no game client, recordings, account data or server credentials.
 
@@ -32,6 +34,8 @@ The order and upstream hashes are in `build/src/lightweight/order.json`. The fil
 | `08-client` | Client discovery, temporary renderer cap management, HUD update coalescing, text and style caches, gamepad polling and positional audio |
 | `09-interface` and `09b-controls` | FPS toolbar button, standalone dialog, presets, keyboard support and Apply / Cancel behavior |
 | `10-lifecycle` | Startup, suspension, cache cleanup, Mod Menu, conflict handling, install count and console API |
+
+On NVIDIA Direct3D 11 the game page skips the redundant colour clear only after the sky covers the target. It keeps the native depth clears, full depth range and every canvas copy. The worker continues to use its existing clearing and presentation path.
 
 ## Install badge
 
@@ -74,6 +78,8 @@ ssIndianOptimization.start()
 
 ## Maintenance notes
 
+- The worker and the fallback game canvas use the map and upload optimizations from the Better HUD 7.7 test. Only the worker reuses depth bands. The page keeps every full-size canvas copy because it follows a different presentation clock. Reuse of a fixed buffer view only applies to eligible dynamic uploads in plain Uncap mode. Unknown map layouts and unsupported GPUs keep their corresponding fallback paths.
+- Use `await ssIndianOptimization.inspect()` in plain Uncap play to check `pipeline.enabled`, `extras`, `mapLists`, `mapBackfaces` and `clears`. A small or unusual map may never need a new list. Check `ssIndianOptimization.status().renderer` to distinguish the page and worker. After a new renderer connects, the first inspection waits for current settings. If the game cap is on, it stays in control until a local renderer link is available.
 - The 1.2 module worker or `rustCanvas` must be observed during startup. The worker wrapper imports the unmodified original game module. The short-lived shared URL during the constructor cooperates with compatible wrappers. Only matching renderer modules are targeted.
 - A one-time `onEngineFn` setter observes the expected client assignment, defines a normal own property and restores the inherited state on discovery or stop. The HUD optimization does not require rewriting the game bundle. Check the expected client methods after game changes.
 - Stop leaves an existing renderer in pass-through mode so it can restart. Reloading with the script disabled removes startup-time code, compiled shader changes and context choices. A browser policy preventing module workers or Blob imports can limit renderer support.

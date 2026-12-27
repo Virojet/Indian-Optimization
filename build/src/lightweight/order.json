@@ -1,17 +1,20 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "base": {
-    "build": "2026-12-27.2",
-    "version": "7.7 Preview 5",
-    "sha256": "62cfb154dfe886f12fcb2b06fe28ab3854f4ab0f0ba9379c760f236f3be0737d",
-    "sourceSha256": "cd56cdd3ec32c8296a0867003e5be58b0082f05ff2bd2bbbabd151ba9c8fde34",
+    "build": "2026-12-27.solas-fps.1",
+    "version": "7.7.0",
+    "sha256": "e43f7bc1cbc8a61b917573b9c1f17f60002a3c271d59152c0d13028158847236",
+    "sourceSha256": "9db8504b29cd09a0f42fd42a69e63932cbb3d0d41a756eeb41d36d94e6489ad9",
     "engineSha256": "9183bfb6806243a7d8db74c939ad3c7e38502469cfea8fc4523aae7c51c64c11"
   },
   "sameUpstreamRenderer": [
+    "2026-12-27.2",
     "2026-12-27.icons.1",
     "2026-12-27.solstice.1",
     "2026-12-27.compat.1",
-    "2026-12-27.solstice.2"
+    "2026-12-27.solstice.2",
+    "2026-12-27.3",
+    "2026-12-27.editor.2"
   ],
   "parts": [
     "00-header.js.inc",
