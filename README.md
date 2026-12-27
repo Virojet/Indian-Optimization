@@ -1,6 +1,6 @@
-# <img src="assets/icon.svg" width="38" alt=""> Indian Optimization
+# <img src="assets/icon.svg" width="32" height="32" align="middle" alt=""> Indian Optimization
 
-**Version 1.0.0** · A standalone performance userscript for Shell Shockers. The **FPS** square in the upper-right corner opens 24 controls for rendering, frame pacing, effects and resource use. The game's Settings menu stays unchanged.
+**Version 1.0.0 is out!** Indian Optimization brings the FPS and 3D optimizations from Better HUD 7.7 to a standalone Shell Shockers userscript. Keep the original HUD and click the **FPS** button in the upper-right corner to open all 24 controls. The game's Settings menu stays unchanged.
 
 **[Install Indian Optimization](https://raw.githubusercontent.com/Virojet/Indian-Optimization/main/Indian-Optimization.user.js)** · [Source guide](SOURCE-GUIDE.md) · [Report a problem](https://github.com/Virojet/Indian-Optimization/issues)
 
