@@ -31,7 +31,15 @@ The order and upstream hashes are in `build/src/lightweight/order.json`. The fil
 | `07-bridge` | Module worker construction, readiness and settings handshake, page canvas fallback and game-loop routing |
 | `08-client` | Client discovery, temporary renderer cap management, HUD update coalescing, text and style caches, gamepad polling and positional audio |
 | `09-interface` and `09b-controls` | FPS toolbar button, standalone dialog, presets, keyboard support and Apply / Cancel behavior |
-| `10-lifecycle` | Startup, suspension, cache cleanup, Mod Menu, conflict handling and console API |
+| `10-lifecycle` | Startup, suspension, cache cleanup, Mod Menu, conflict handling, install count and console API |
+
+## Install badge
+
+The [public counter](https://abacus.jasoncameron.dev/get/virojet-indian-optimization/installs) already includes the starting 200. The [scheduled workflow](.github/workflows/installs.yml) runs `python .github/scripts/installs.py` every six hours and commits only a changed [badge](assets/installs.svg). It reads the total without incrementing it. Missing, invalid or lower readings leave the last badge intact. No Abacus management key is needed.
+
+The GitHub installer skips upgrades with existing preferences. For a new profile, `pending` distinguishes a first run from an upgrade even if the player saves settings before the request succeeds. A successful response replaces it with `1`. The timer stops with the mod. Where available, Web Locks serialize the check across tabs on the same origin.
+
+Run `node lab/test-installs.cjs` with the same Playwright setup as the browser suite. It intercepts counter requests locally and tests retries, concurrent tabs, upgrades, blocked storage and lifecycle behavior. Keep external requests blocked in test profiles so test runs never affect the public total.
 
 ## Interface
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Indian Optimization
 // @namespace    https://github.com/Virojet/Indian-Optimization
-// @version      1.0.0
+// @version      1.0.1
 // @description  Open the FPS button in Shell Shockers for uncapped rendering, 3D presets, frame pacing and resource controls.
 // @author       Showchakra
 // @license      MIT
@@ -101,7 +101,8 @@
  * Wraps the game's same-origin renderer worker and WebGL 2.
  * A short-lived assignment hook (L3) finds the client's display methods. The game
  * bundle, WebAssembly, inputs, servers, accounts and other mods' settings stay alone.
- * No runtime downloads. One local key, ssIndianOptimization, per site.
+ * Settings live in ssIndianOptimization per game site. The GitHub edition
+ * records one install for the README badge. See Privacy in the README.
  * Console: ssIndianOptimization.status(), .settings(), .set({...}), await ssIndianOptimization.inspect().
  *
  * MIT License
@@ -130,7 +131,7 @@
     "use strict";
     if (window.ssIndianOptimization || window.top !== window) return;
 
-    const VERSION = "1.0.0";
+    const VERSION = "1.0.1";
     const STORE = "ssIndianOptimization";
     const MOD = "indian-optimization";
     const PREFIX = "ss-indian-optimization";
@@ -4709,6 +4710,38 @@ void main() {
         syncRenderer(true);
         tick();
         if (running) housekeeping = setInterval(tick,1000);
+
+        // install-counter:begin
+        if (running) scheduleInstall(listener.signal);
+        function scheduleInstall(signal) {
+            const key = "ssIndianOptimization-install-counted";
+            try {
+                const state = localStorage.getItem(key);
+                if (state === null) {
+                    // The starting 200 already include upgrades. Remember new installs
+                    // before Apply can create settings, even if the first request fails.
+                    if (localStorage.getItem(STORE) !== null || localStorage.getItem("ssShowchakra") !== null) return;
+                    localStorage.setItem(key, "pending");
+                } else if (state !== "pending") return;
+            } catch { return; }
+
+            async function count() {
+                if (signal.aborted || checkConflict() || localStorage.getItem(key) !== "pending") return;
+                const response = await fetch("https://abacus.jasoncameron.dev/hit/virojet-indian-optimization/installs", {
+                    credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error"
+                });
+                if (response.ok) localStorage.setItem(key, "1");
+            }
+            const timer = setTimeout(async () => {
+                try {
+                    // Two tabs can start together. Recheck the marker inside the lock.
+                    if (navigator.locks) await navigator.locks.request(key, {signal}, count);
+                    else await count();
+                } catch { /* Retry on a later load. The counter never blocks play. */ }
+            }, 8000);
+            signal.addEventListener("abort", () => clearTimeout(timer), {once:true});
+        }
+        // install-counter:end
     }
     function stop() {
         if (!running) return;

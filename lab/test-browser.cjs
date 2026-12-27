@@ -136,7 +136,7 @@ async function checkPanel(scenario) {
   const visible=()=>p.locator(id('panel')+'[open]').count();
   const initial=await saved();
   check(initial.scale===75&&initial.menuFps===65&&!initial.hud&&!('bad' in initial)&&await ev(()=>!localStorage.ssIndianOptimization),'Preview settings imported without writing storage');
-  check(await ev(()=>ssModMenuQueue[0].name==='Indian Optimization'&&ssModMenuQueue[0].version==='1.0.0'&&
+  check(await ev(()=>ssModMenuQueue[0].name==='Indian Optimization'&&ssModMenuQueue[0].version==='1.0.1'&&
    document.querySelectorAll('#corner-buttons > button[aria-haspopup=dialog] svg path').length===1),'One accessible FPS graphic in the original toolbar');
   await p.focus(id('fps'));await p.keyboard.press('Enter');
   check(await visible()&&await ev(()=>keys.length===0),'Keyboard shortcut button contains Enter without opening game chat');

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Indian Optimization
 // @namespace    https://github.com/Virojet/Indian-Optimization
-// @version      1.0.0
+// @version      1.0.1
 // @description  Open the FPS button in Shell Shockers for uncapped rendering, 3D presets, frame pacing and resource controls.
 // @author       Showchakra
 // @license      MIT
@@ -101,7 +101,8 @@
  * Wraps the game's same-origin renderer worker and WebGL 2.
  * A short-lived assignment hook (L3) finds the client's display methods. The game
  * bundle, WebAssembly, inputs, servers, accounts and other mods' settings stay alone.
- * No runtime downloads. One local key, ssIndianOptimization, per site.
+ * Settings live in ssIndianOptimization per game site. The GitHub edition
+ * records one install for the README badge. See Privacy in the README.
  * Console: ssIndianOptimization.status(), .settings(), .set({...}), await ssIndianOptimization.inspect().
  *
  * MIT License

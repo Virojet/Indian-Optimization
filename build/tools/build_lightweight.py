@@ -32,8 +32,16 @@ for forbidden in ('#settings', 'settings_misc', 'showSettingsPopup', 'onSettingT
 assert '@require' not in header and '@grant        none' in header and '@run-at       document-start' in header
 assert 'if (window.ssIndianOptimization || window.top !== window) return;' in body
 assert 'window.ssIndianOptimization =' in body and 'window.ssModMenuQueue' in body
-assert not re.search(r'__probeClient|__lpWrap|testHooks|requestPointerLock|ssbHideScope|\.innerHTML|new Function\b|\beval\(|\bfetch\(|\bXMLHttpRequest\b|\.onEngine\(|\bWebSocket\b|\.sendBeacon|__ssbPatches|\bTODO\b',body)
-assert re.findall(r'\blocalStorage\.(?:setItem|removeItem|clear)\(([^,)]*)',body) == ['STORE']
+assert not re.search(r'__probeClient|__lpWrap|testHooks|requestPointerLock|ssbHideScope|\.innerHTML|new Function\b|\beval\(|\bXMLHttpRequest\b|\.onEngine\(|\bWebSocket\b|\.sendBeacon|__ssbPatches|\bTODO\b',body)
+before, rest = body.split('// install-counter:begin')
+counter, after = rest.split('// install-counter:end')
+writes = r'\blocalStorage\.(?:setItem|removeItem|clear)\(([^,)]*)'
+assert re.findall(writes, before + after) == ['STORE']
+assert re.findall(writes, counter) == ['key', 'key']
+assert 'const key = "ssIndianOptimization-install-counted";' in counter
+assert len(re.findall(r'\bfetch\s*\(', body)) == 1
+assert 'fetch("https://abacus.jasoncameron.dev/hit/virojet-indian-optimization/installs", {' in counter
+assert 'credentials: "omit"' in counter and 'referrerPolicy: "no-referrer"' in counter
 for term in ('makeFaceCache(', 'faceRanges(', 'dynamicViews.get(storage)', 'isPlainMapShadow(', 'startChecks(', 'multiDrawElementsWEBGL', 't: "ready"'):
     assert term in body, term
 b = text.encode('utf8')

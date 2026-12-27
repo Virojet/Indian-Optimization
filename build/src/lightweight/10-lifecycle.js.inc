@@ -81,6 +81,38 @@
         syncRenderer(true);
         tick();
         if (running) housekeeping = setInterval(tick,1000);
+
+        // install-counter:begin
+        if (running) scheduleInstall(listener.signal);
+        function scheduleInstall(signal) {
+            const key = "ssIndianOptimization-install-counted";
+            try {
+                const state = localStorage.getItem(key);
+                if (state === null) {
+                    // The starting 200 already include upgrades. Remember new installs
+                    // before Apply can create settings, even if the first request fails.
+                    if (localStorage.getItem(STORE) !== null || localStorage.getItem("ssShowchakra") !== null) return;
+                    localStorage.setItem(key, "pending");
+                } else if (state !== "pending") return;
+            } catch { return; }
+
+            async function count() {
+                if (signal.aborted || checkConflict() || localStorage.getItem(key) !== "pending") return;
+                const response = await fetch("https://abacus.jasoncameron.dev/hit/virojet-indian-optimization/installs", {
+                    credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error"
+                });
+                if (response.ok) localStorage.setItem(key, "1");
+            }
+            const timer = setTimeout(async () => {
+                try {
+                    // Two tabs can start together. Recheck the marker inside the lock.
+                    if (navigator.locks) await navigator.locks.request(key, {signal}, count);
+                    else await count();
+                } catch { /* Retry on a later load. The counter never blocks play. */ }
+            }, 8000);
+            signal.addEventListener("abort", () => clearTimeout(timer), {once:true});
+        }
+        // install-counter:end
     }
     function stop() {
         if (!running) return;
