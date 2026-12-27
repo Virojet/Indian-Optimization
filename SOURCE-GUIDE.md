@@ -1,0 +1,73 @@
+# Editing Indian Optimization
+
+## Build
+
+Clone this repository or extract the source archive into its own folder. Use Python 3.10 or newer and a current Node.js with WebAssembly and built-in test assertions. The build and CPU tests have no network or package-install step.
+
+```text
+python build.py
+node --check Indian-Optimization.user.js
+node perf-tests.mjs
+node lab/test-gl-map.cjs
+node lab/test-queue.cjs
+node lab/test-geometry.cjs
+node lab/test-geometry.cjs 474637 47661
+node lab/test-transfer.cjs
+```
+
+The builder validates the metadata, script identity, allowed storage writes, syntax, and key rendering functions. It writes identical `Indian-Optimization.user.js` and `candidate.user.js` files. The smaller `Indian-Optimization.meta.js` contains the same userscript header for update checks. The test-only alias `candidate.user.js` is ignored by Git. Run `git diff --exit-code -- Indian-Optimization.user.js Indian-Optimization.meta.js` after a build to check reproducibility in a clean checkout. Change source fragments first and rebuild. Direct edits to the generated script will be overwritten by the next build.
+
+For optional browser tests run `node lab/test-browser.cjs` with Playwright and Chromium available locally. The environment variables `SCO_PLAYWRIGHT` and `SCO_BROWSER` can point to a local Playwright module and Chrome or Edge executable. The suite uses synthetic pages and a disposable profile, intercepts requests locally and tests the actual installer. The WebGL recovery test uses a private test canvas and skips if context loss simulation is unavailable. These files contain no game client, recordings, account data or server credentials.
+
+## Source map
+
+The order and upstream hashes are in `build/src/lightweight/order.json`. The files share one strict closure. The worker function must also run without that closure.
+
+| Fragment | Responsibility |
+| --- | --- |
+| `00-header` | Userscript metadata, MIT license, single-install and frame guards |
+| `01-settings` | Frozen defaults, validation, storage, scale, renderer config, compatibility detection and reversible method wrappers |
+| `06b-engine-hooks` | WebGL state, guarded shaders, map subdivision, backface checks, batching, shadows, draw reduction, buffer uploads and scheduling |
+| `07-bridge` | Module worker construction, readiness and settings handshake, page canvas fallback and game-loop routing |
+| `08-client` | Client discovery, temporary renderer cap management, HUD update coalescing, text and style caches, gamepad polling and positional audio |
+| `09-interface` and `09b-controls` | FPS toolbar button, standalone dialog, presets, keyboard support and Apply / Cancel behavior |
+| `10-lifecycle` | Startup, suspension, cache cleanup, Mod Menu, conflict handling and console API |
+
+## Interface
+
+The standalone panel is created lazily with `dialog.showModal()`. It mounts outside the native Settings tree. The toolbar uses `#corner-buttons` and matches the adjacent gear button. Its one-second maintenance check runs with the existing housekeeping timer and skips active play. The same API lets Mod Menu open the panel. The FPS glyph in `assets/icon.svg` is inlined at build time. Preserve the `fps` path ID when editing the drawing.
+
+## Console API
+
+```js
+ssIndianOptimization.settings()
+ssIndianOptimization.status()
+await ssIndianOptimization.inspect()
+ssIndianOptimization.openSettings()
+ssIndianOptimization.set({ uncapFps: true, controlledUncap: false, targetFps: 0 })
+ssIndianOptimization.set({ scale: 100, antiAliasing: "game", noShadows: false })
+ssIndianOptimization.stop()
+ssIndianOptimization.start()
+```
+
+`set()` validates and saves immediately. The dialog edits a draft until Apply. `status()` returns a snapshot including the last renderer report if available. `inspect()` requests a fresh report or returns null if the engine is unavailable. The worker has to start before it can report. The game cap stays saved. During locked, visible play, Uncap FPS can temporarily lift it via the local renderer link. Check `gameCap` and `capSuspended` separately. If the link cannot be identified, the native cap takes precedence.
+
+- **Timing** uses `uncapFps`, `controlledUncap`, `targetFps`, `menuFps`, `earlyGpu` and `steadyFrames`. Zero clears a limit. GPU fence reuse is automatic in 7.7’s plain uncapped scheduler.
+- **Graphics** uses `scale` (0 for Auto), `antiAliasing` (`game`, `light` or `off`), `fastMap`, `fastClear`, `highPerfGpu` and `noShadows`.
+- **Efficiency** uses `saver`, `cleanupMb`, `hud`, `audio` and `idlePad`.
+- **Effect reductions** use `noParticles`, `noShellBurst`, `noYolk`, `noSplats`, `noExplosionFire`, `noBulletSplats` and `noBullets`. The master switch leaves each individual selection intact.
+
+## Manual checks
+
+1. Open the FPS square from the menu. Check that the original gear still opens only the game settings.
+2. Change a preset and press Escape. Reopen to verify the draft was discarded. Apply it, reload and verify it persisted.
+3. Turn on Uncap FPS, leave the target clear and check that extra renders start only in play. Pause, hide and return, then disable the mod. Verify the game cap was preserved and the toolbar button was removed.
+4. Re-enable the script and reload. Confirm one FPS button, correct keyboard navigation, and no overlapping buttons.
+
+## Maintenance notes
+
+- The 1.2 module worker or `rustCanvas` must be observed during startup. The worker wrapper imports the unmodified original game module. The short-lived shared URL during the constructor cooperates with compatible wrappers. Only matching renderer modules are targeted.
+- A one-time `onEngineFn` setter observes the expected client assignment, defines a normal own property and restores the inherited state on discovery or stop. The HUD optimization does not require rewriting the game bundle. Check the expected client methods after game changes.
+- Stop leaves an existing renderer in pass-through mode so it can restart. Reloading with the script disabled removes startup-time code, compiled shader changes and context choices. A browser policy preventing module workers or Blob imports can limit renderer support.
+- The dormant Better HUD fence option is folded into its automatic behavior. Auto scale and all manual percentages share one selector. This version keeps 100% scale unless the user changes it. There is no HUD re-centering, altered scope overlay or random FPS display.
+- The geometry tests use generated data. The optional full-game replay requires separate local fixtures and is excluded from the archive. Recheck worker and page fallback, anti-aliasing, HUD scale, reset and conflict behavior after changing the renderer.

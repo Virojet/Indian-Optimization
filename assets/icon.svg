@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" role="img" aria-label="Indian Optimization FPS">
+  <rect width="44" height="44" rx="8" fill="#063d54"/>
+  <rect x="2" y="2" width="40" height="38" rx="6" fill="#0a93bc"/>
+  <path d="M5 10Q5 5 10 5H34Q39 5 39 10" fill="none" stroke="#32c8e6" stroke-width="2"/>
+  <path id="fps" transform="translate(6 5)" fill="#c9f4ff" fill-rule="evenodd" d="M1 16A15 15 0 0 1 31 16H26A10 10 0 0 0 6 16ZM13 15Q13 13 15 12L23 7L19 15Q18 17 16 17Q13 17 13 15ZM1 19H10V22H5V24H9V27H5V31H1ZM12 19H18Q22 19 22 24Q22 28 18 28H16V31H12ZM16 22V25H17Q18.5 25 18.5 23.5Q18.5 22 17 22ZM31 19V22H27Q26 22 26 23L29 24Q32 25 32 27.5Q32 31 28 31H23V28H28Q29 28 28 27L25 26Q22.5 25 22.5 22.5Q22.5 19 26 19Z"/>
+</svg>

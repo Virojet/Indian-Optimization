@@ -1,0 +1,72 @@
+function world({ P, gpu, emitFence=true, timerMin=1, cpu = 0.15, jitter = 0, halve = false, behind = true, acks = null }) {
+  let now = 5, seq = 0, gpuFree = 0, nextTick = 1, rafs = [], rafId = 0, drawn = false, errors = [], nest = 0;
+  const tasks = [], frames = [], shown = []; let posts=0;
+  const push = (at, fn) => { const t = { at, n: seq++, fn }; tasks.push(t); return t; };
+  let rnd = 12345; const rand = () => (rnd = (rnd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const own = { fences: 0, flushes: 0, checks: 0 }; let game = false;
+  class GL {
+    constructor() { this.SYNC_GPU_COMMANDS_COMPLETE = 1; this.SYNC_STATUS = 2; this.SIGNALED = 3; }
+    fenceSync() { if (!game) own.fences++; if(W.noFence||W.lost)return null;return { done: gpuFree, game }; }
+    getSyncParameter(s) { if (!game) own.checks++; if (s.deleted) W.glErrors.push("read deleted sync"); now += 0.002; if (W.invalid) return null; return !W.jam && now >= s.done ? 3 : 4; }
+    deleteSync(s){ if(s.deleted) W.glErrors.push("deleted twice"); s.deleted=true; if (!game){W.deletedByMod++; if(s.game) W.gameDeletedByMod++;} } flush() { if (!game) own.flushes++; } isContextLost() { return W.lost; }
+    texImage2D() {} generateMipmap() {} getParameter() { return null; }
+    useProgram() {} clear() {} drawArrays() {}
+  }
+  class OffscreenCanvas { constructor() { this._w = this._h = 10; } get width() { return this._w; } set width(v) { this._w = v; } get height() { return this._h; } set height(v) { this._h = v; } getContext() { return this._gl = this._gl || new GL(); } }
+  class MessageChannel { constructor() { const p1 = this.port1 = { onmessage: null }; this.port2 = { postMessage: () => (++posts) && push(now + 0.02, () => p1.onmessage && p1.onmessage({})) }; } }
+  const ctx = vm.createContext({
+    WebGL2RenderingContext: GL, OffscreenCanvas, MessageChannel, performance: { now: () => now },
+    setTimeout: (fn, ms) => { const lv = nest + 1; return push(now + Math.max(timerMin, lv > 5 ? 4 : 1, ms || 0) + 0.4, () => { nest = lv; try { fn(); } catch (e) { errors.push(e); } finally { nest = 0; } }); }, clearTimeout: t => { if (t) t.fn = () => {}; },
+    requestAnimationFrame: cb => { rafs.push([++rafId, cb]); return rafId; }, cancelAnimationFrame: id => { rafs = rafs.filter(r => r[0] !== id); }
+  });
+  vm.runInContext(fnSrc, ctx);
+  const api = ctx._ehHooks({}, true, "ssb-engine-test");
+  const gl = new OffscreenCanvas().getContext("webgl2");
+  // The game's loop: each frame asks for the next through the global requestAnimationFrame.
+  const W = { api, ctx, frames, shown, errors, own, stop: false, get now() { return now; }, get posts(){return posts;}, setGpu(v){gpu=v;}, glErrors:[], gameDeletedByMod:0,deletedByMod:0, onFrame: null, locked: false, skipped: false, skips: 0 };
+  const set0 = api.set; api.set = c => { W.locked = !!(c && c.locked); return set0(c); };
+  const mine = []; // the game's own fences, one per frame it drew, until signaled (gpuBehind)
+  const loop = t => {
+    if (W.stop) return;
+    if (halve && !W.locked && (W.skipped = !W.skipped)) return void ctx.requestAnimationFrame(loop);
+    game = true;
+    try {
+      while (mine.length && gl.getSyncParameter(mine[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(mine.shift());
+      if (behind && mine.length >= 2) { W.skips++; return void ctx.requestAnimationFrame(loop); }
+      frames.push({ t, at: now, inBatch }); drawn = true; gl.drawArrays(); now += cpu;
+      const g = typeof gpu === "function" ? gpu(now) : gpu; gpuFree = Math.max(now, gpuFree) + g;
+      if (emitFence) {const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0); if(s)mine.push(s);} frames[frames.length - 1].done = gpuFree;
+      if (!inBatch) outside = frames[frames.length - 1];
+    } finally { game = false; }
+    if (W.onFrame) W.onFrame(t);
+    ctx.requestAnimationFrame(loop);
+  };
+  W.start = () => ctx.requestAnimationFrame(loop);
+  W.aborts = 0;
+  let pend = [], outside = null, inBatch = false; // acknowledgement times of frames in flight; a frame drawn between refreshes
+  const ackAt = done => (Math.ceil(Math.max(now, done) / P) + acks) * P;
+  W.run = ms => {
+    const end = now + ms;
+    while (now < end) {
+      const tickDue = nextTick * P + 0.2 + jitter * rand();
+      tasks.sort((a, b) => a.at - b.at || a.n - b.n);
+      const t = tasks[0];
+      if (t && t.at <= tickDue) { tasks.shift(); now = Math.max(now, t.at); t.fn(); continue; }
+      now = Math.max(now, tickDue);
+      const stamp = nextTick * P; nextTick = Math.max(nextTick + 1, Math.ceil((now - 0.2) / P));
+      let skip = false;
+      if (acks !== null) {
+        pend = pend.filter(a => a > now);
+        if (outside) { pend.push(ackAt(outside.done)); outside = null; }
+        if (pend.length >= 2) { W.aborts++; skip = true; }
+      }
+      const f0 = frames.length;
+      if (!skip) { const cbs = rafs; rafs = []; inBatch = true; try { for (const [, cb] of cbs) cb(stamp); } finally { inBatch = false; } }
+      if (acks !== null && frames.length > f0) pend.push(ackAt(frames[frames.length - 1].done));
+      const prev = shown[shown.length - 1]; if (prev && prev.done !== undefined) prev.late = prev.done > now;
+      shown.push({ stamp, t: drawn ? frames[frames.length - 1].t : null, done: drawn ? frames[frames.length - 1].done : undefined }); drawn = false;
+    }
+  };
+  return W;
+}
+// function measure( is deliberately omitted.
